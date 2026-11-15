@@ -13,4 +13,10 @@ npm test
 npm run build    # static output in dist/
 ```
 
+## Deploying
+
+- Open a PR: CI runs tests + build, and Vercel posts a preview URL on the PR.
+- Merge to `main`: Vercel deploys to production at https://excuses.derickson.me.
+- Convention: changes go through PRs (branch protection needs GitHub Pro on private repos).
+
 Design notes: [docs/superpowers/specs/2026-11-15-excuses-design.md](docs/superpowers/specs/2026-11-15-excuses-design.md)
