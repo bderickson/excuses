@@ -1,12 +1,13 @@
 import './style.css';
-import { excusesFor, type Excuse } from './excuses';
+import { excusesFor, stormExcuse, type Excuse } from './excuses';
+import { maxKpLast24h } from './spaceWeather';
 
 /** `?date=YYYY-MM-DD` lets you consult the stars for another day. */
-function pickDay(): Date {
+function pickDay(): { day: Date; isToday: boolean } {
   const param = new URLSearchParams(location.search).get('date');
   const m = param?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
-  return new Date();
+  if (m) return { day: new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12), isToday: false };
+  return { day: new Date(), isToday: true };
 }
 
 const fmtLong = new Intl.DateTimeFormat(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -40,6 +41,17 @@ function card(e: Excuse): HTMLLIElement {
   return li;
 }
 
-const day = pickDay();
+const { day, isToday } = pickDay();
+const list = document.getElementById('excuses')!;
 document.getElementById('date')!.textContent = `✦ ${fmtLong.format(day)} ✦`;
-document.getElementById('excuses')!.replaceChildren(...excusesFor(day).map(card));
+list.replaceChildren(...excusesFor(day).map(card));
+
+// Space weather is live data, so it only applies to today. Quietly skipped if NOAA is unreachable.
+if (isToday) {
+  const kpParam = new URLSearchParams(location.search).get('kp'); // ?kp=7 to preview a storm
+  const kpPromise = kpParam ? Promise.resolve(Number(kpParam)) : maxKpLast24h(AbortSignal.timeout(5000));
+  kpPromise.then((kp) => {
+    const storm = kp === null ? null : stormExcuse(kp);
+    if (storm) list.prepend(card(storm));
+  });
+}
