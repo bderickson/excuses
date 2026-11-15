@@ -1,6 +1,7 @@
 import './style.css';
 import { excusesFor, stormExcuse, type Excuse } from './excuses';
 import { maxKpLast24h } from './spaceWeather';
+import { explainersFor, openExplainer, renderExplainers } from './explainers';
 
 /** `?date=YYYY-MM-DD` lets you consult the stars for another day. */
 function pickDay(): { day: Date; isToday: boolean } {
@@ -21,12 +22,18 @@ function card(e: Excuse): HTMLLIElement {
     <div class="body">
       <div class="head"><h2></h2><span class="until"></span></div>
       <p class="blurb"></p>
+      <button class="whats-this" type="button">What's this?</button>
     </div>
     <button class="copy" type="button" aria-label="Copy this excuse">Copy</button>`;
   li.querySelector('.symbol')!.textContent = e.symbol;
   li.querySelector('h2')!.textContent = e.title;
   li.querySelector('.until')!.textContent = e.until ? `until ${fmtShort.format(e.until)}` : '';
   li.querySelector('.blurb')!.textContent = e.blurb;
+
+  const why = li.querySelector<HTMLButtonElement>('.whats-this')!;
+  const targets = explainersFor(e.id);
+  if (targets.length) why.addEventListener('click', () => openExplainer(targets[0].id));
+  else why.remove();
 
   const btn = li.querySelector<HTMLButtonElement>('.copy')!;
   btn.addEventListener('click', async () => {
@@ -44,7 +51,9 @@ function card(e: Excuse): HTMLLIElement {
 const { day, isToday } = pickDay();
 const list = document.getElementById('excuses')!;
 document.getElementById('date')!.textContent = `✦ ${fmtLong.format(day)} ✦`;
-list.replaceChildren(...excusesFor(day).map(card));
+const todays = excusesFor(day);
+list.replaceChildren(...todays.map(card));
+renderExplainers(document.getElementById('explainers')!, day, todays.map((e) => e.id));
 
 // Space weather is live data, so it only applies to today. Quietly skipped if NOAA is unreachable.
 if (isToday) {

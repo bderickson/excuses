@@ -462,6 +462,13 @@ export function excusesFor(day: Date): Excuse[] {
   return drafts.map((d) => finalize(day, d)).sort((a, b) => b.weight - a.weight);
 }
 
+/** Just the calendar-rule excuses (cheap; no astronomy), for the folklore calendar. */
+export function calendarExcusesFor(day: Date): Excuse[] {
+  return [weekday(day), ...holidays(day), monthEnd(day), numerology(day), clocks(day)]
+    .filter((d): d is Draft => d !== null)
+    .map((d) => finalize(day, d));
+}
+
 /** Live geomagnetic storm card, built from a Kp index reading (Kp ≥ 5 = G1+). */
 export function stormExcuse(kp: number): Excuse | null {
   if (kp < 5) return null;

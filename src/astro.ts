@@ -217,3 +217,60 @@ export function nthWeekdayOfMonth(day: Date): number {
 }
 
 export const daysInMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+
+// ---------------------------------------------------------------- explainer data
+
+export const sunLongitude = (day: Date) => SunPosition(noonOf(day)).elon;
+export const moonLongitude = (day: Date) => EclipticGeoMoon(noonOf(day)).lon;
+export const moonElongation = (day: Date) => MoonPhase(noonOf(day));
+
+/** Next solar or lunar eclipse on or after `day`. */
+export function nextEclipse(day: Date): EclipseInfo {
+  const from = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+  const l = SearchLunarEclipse(from);
+  const s = SearchGlobalSolarEclipse(from);
+  return l.peak.date < s.peak.date
+    ? { type: 'lunar', kind: l.kind, peak: l.peak.date }
+    : { type: 'solar', kind: s.kind, peak: s.peak.date };
+}
+
+/** Next day (within a year) on which the viewer's clocks change, or null if they never do. */
+export function nextClockChange(day: Date): Date | null {
+  const t = noonOf(day);
+  for (let i = 1; i <= 370; i++) {
+    if (noonOf(addDays(t, i)).getTimezoneOffset() !== noonOf(addDays(t, i - 1)).getTimezoneOffset()) return noonOf(addDays(t, i));
+  }
+  return null;
+}
+
+/**
+ * Mercury's longitude around the retrograde nearest to `day`, for plotting.
+ * Longitudes are unwrapped (no 360→0 jump). Indexes refer to `days`.
+ */
+export function mercuryCycle(day: Date, window = 80) {
+  const t0 = noonOf(day);
+  const days: Date[] = [];
+  const lons: number[] = [];
+  for (let i = -window; i <= window; i++) {
+    const t = addDays(t0, i);
+    const raw = geoLon(Body.Mercury, t);
+    days.push(t);
+    lons.push(lons.length ? lons[lons.length - 1] + angDiff(raw, lons[lons.length - 1]) : raw);
+  }
+  const runs: Array<[number, number]> = [];
+  for (let i = 0; i < lons.length - 1; i++) {
+    if (lons[i + 1] < lons[i]) {
+      const s = i;
+      while (i < lons.length - 1 && lons[i + 1] < lons[i]) i++;
+      runs.push([s, i]);
+    }
+  }
+  const today = window;
+  const dist = ([s, e]: [number, number]) => (today < s ? s - today : today > e ? today - e : 0);
+  const [retroStart, retroEnd] = runs.sort((a, b) => dist(a) - dist(b))[0];
+  let shadowStart = retroStart;
+  while (shadowStart > 0 && lons[shadowStart - 1] >= lons[retroEnd]) shadowStart--;
+  let shadowEnd = retroEnd;
+  while (shadowEnd < lons.length - 1 && lons[shadowEnd + 1] <= lons[retroStart]) shadowEnd++;
+  return { days, lons, today, retroStart, retroEnd, shadowStart, shadowEnd };
+}
