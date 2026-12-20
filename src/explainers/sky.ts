@@ -3,6 +3,7 @@ import {
   SIGNS, SIGN_SYMBOLS, addDays, isBlueMoon, mercuryCycle, moonDistanceKm, moonElongation, moonLongitude,
   nextEclipse, noonOf, phaseIndex, signIndex, sunLongitude,
 } from '../astro';
+import { withArticle } from '../excuses';
 import { type Explainer, fmtDate, polar, svg } from './types';
 
 const PHASE_NAMES = ['New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous', 'Full Moon', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent'];
@@ -97,16 +98,20 @@ const retrograde: Explainer = {
       q('.r-lab').textContent = m === 0 ? 'closest approach' : m < 0 ? `${-m} mo before` : `${m} mo after`;
       q<HTMLInputElement>('.r-t').value = String(i);
     };
+    // The loop only runs while playing and open; pausing or collapsing ends it, and play/open restart it.
+    let raf = 0;
     const tick = (ts: number) => {
-      if (!el.isConnected) return;
-      if (playing && isOpen() && ts - last > 35) { last = ts; i = (i + 1) % (N + 1); draw(); }
-      requestAnimationFrame(tick);
+      if (!el.isConnected || !playing || !isOpen()) { raf = 0; return; }
+      if (ts - last > 35) { last = ts; i = (i + 1) % (N + 1); draw(); }
+      raf = requestAnimationFrame(tick);
     };
+    const start = () => { if (!raf && playing && isOpen()) raf = requestAnimationFrame(tick); };
     q('.r-t').addEventListener('input', (e) => { i = Number((e.target as HTMLInputElement).value); draw(); });
-    q('.r-play').addEventListener('click', () => { playing = !playing; q('.r-play').textContent = playing ? 'Pause' : 'Play'; });
+    q('.r-play').addEventListener('click', () => { playing = !playing; q('.r-play').textContent = playing ? 'Pause' : 'Play'; start(); });
+    el.closest('details')?.addEventListener('toggle', start);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { playing = false; q('.r-play').textContent = 'Play'; }
     draw();
-    requestAnimationFrame(tick);
+    start();
 
     // ---- Mercury shadow chart (real data)
     const cyc = mercuryCycle(day);
@@ -272,7 +277,7 @@ const eclipses: Explainer = {
       crossing points. For roughly five weeks, any new or full moon is close enough to the line to cause an eclipse,
       which is why eclipses tend to come in pairs two weeks apart. Those windows are what astrologers call
       <em>eclipse season</em>.</p>
-      <p><strong>Next eclipse after ${fmtDate(day)}:</strong> ${/^[aeiou]/.test(next.kind) ? 'an' : 'a'} ${next.kind} ${next.type} eclipse on ${fmtDate(next.peak)}.</p>`;
+      <p><strong>Next eclipse after ${fmtDate(day)}:</strong> ${withArticle(next.kind)} ${next.type} eclipse on ${fmtDate(next.peak)}.</p>`;
   },
 };
 

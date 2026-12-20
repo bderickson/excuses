@@ -101,3 +101,14 @@ describe('excusesFor', () => {
     expect(stormExcuse(7)?.title).toContain('G3');
   });
 });
+
+describe('public-release fixes', () => {
+  it('uses "an" before vowel-sound eclipse kinds (annular solar eclipse, 2027-02-06)', () => {
+    const card = excusesFor(d('2027-02-06')).find((e) => e.id === 'solar-eclipse');
+    expect(card?.title).toBe('An annular solar eclipse');
+  });
+  it('ignores a non-numeric Kp instead of showing a "GNaN" storm', () => {
+    expect(stormExcuse(Number.NaN)).toBeNull();
+    expect(stormExcuse(Number('abc'))).toBeNull();
+  });
+});

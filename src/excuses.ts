@@ -27,6 +27,12 @@ function hash(s: string): number {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
 }
+/** "a total", "an annular": the article for a word, capitalized for the start of a title if asked. */
+export function withArticle(word: string, capital = false): string {
+  const a = /^[aeiou]/i.test(word) ? 'an' : 'a';
+  return `${capital ? a[0].toUpperCase() + a.slice(1) : a} ${word}`;
+}
+
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 function finalize(day: Date, d: Draft): Excuse {
   const { blurbs, ...rest } = d;
@@ -244,7 +250,7 @@ function eclipse(day: Date): Draft | null {
   if (sameLocalDay(e.peak, day)) {
     return e.type === 'solar'
       ? {
-          id: 'solar-eclipse', symbol: '🌑', title: `A ${e.kind} solar eclipse`, weight: 100,
+          id: 'solar-eclipse', symbol: '🌑', title: `${withArticle(e.kind, true)} solar eclipse`, weight: 100,
           blurbs: [
             'The Moon has blocked out the Sun. The Wi-Fi router has taken this as permission.',
             'An eclipse blots out the light, much like your dashboards when the monitoring vendor goes down.',
@@ -252,7 +258,7 @@ function eclipse(day: Date): Draft | null {
           ],
         }
       : {
-          id: 'lunar-eclipse', symbol: '🌘', title: `A ${e.kind} lunar eclipse`, weight: 100,
+          id: 'lunar-eclipse', symbol: '🌘', title: `${withArticle(e.kind, true)} lunar eclipse`, weight: 100,
           blurbs: [
             "The Earth's shadow falls across the Moon. Hidden things come to light, like who has been finishing the milk.",
             'A lunar eclipse brings revelations. The revelation is that nobody has looked at that alert channel since March.',
@@ -471,7 +477,7 @@ export function calendarExcusesFor(day: Date): Excuse[] {
 
 /** Live geomagnetic storm card, built from a Kp index reading (Kp ≥ 5 = G1+). */
 export function stormExcuse(kp: number): Excuse | null {
-  if (kp < 5) return null;
+  if (!Number.isFinite(kp) || kp < 5) return null;
   const g = Math.min(5, Math.floor(kp) - 4);
   return {
     id: 'geomagnetic-storm', symbol: '🌞', title: `A G${g} geomagnetic storm is underway`, weight: 95,

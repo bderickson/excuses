@@ -1,6 +1,6 @@
 import { ANIMALS, chineseYear, daysInMonth, nextClockChange, universalDay } from '../astro';
 import { calendarExcusesFor } from '../excuses';
-import { maxKpLast24h } from '../spaceWeather';
+import { maxKpLast24h, timeoutSignal } from '../spaceWeather';
 import { type Explainer, fmtDate, svg } from './types';
 
 // ================================================================ space weather
@@ -30,7 +30,7 @@ const spaceWeather: Explainer = {
       <p>Storms can genuinely degrade GPS accuracy, disrupt radio, stress power grids, and drag on satellites, and they
       push the Northern Lights much farther south than usual. The "flipping your bits" part is real too, though stray
       bit flips in computers are mostly caused by cosmic rays from outside the solar system rather than solar storms.</p>`;
-    maxKpLast24h(AbortSignal.timeout(5000)).then((kp) => {
+    maxKpLast24h(timeoutSignal(5000)).then((kp) => {
       const now = el.querySelector('.kp-now')!;
       if (kp === null) { now.textContent = "Couldn't reach NOAA just now, so no live reading."; return; }
       const x = 40 + Math.min(kp, 9) * 60 + 28;
@@ -110,9 +110,10 @@ const clocks: Explainer = {
     const block = (x: number, label: string, cls: string) =>
       `<rect x="${x}" width="150" height="36" rx="4" class="${cls}"/><text x="${x + 75}" y="23" text-anchor="middle">${label}</text>`;
     el.innerHTML = `
-      <p>Daylight saving time moves the clocks forward an hour in spring and back an hour in autumn. That means the
-      2 a.m. hour simply doesn't exist one night, and the 1 a.m. hour happens twice another night. Anything scheduled
-      by clock time (alarms, payroll jobs, "every night at 1:30") can skip or double up.</p>
+      <p>Daylight saving time moves the clocks forward an hour in spring and back an hour in autumn. That means one
+      night has an hour that simply doesn't exist, and another night has an hour that happens twice. Anything scheduled
+      by clock time (alarms, payroll jobs, "every night at 1:30") can skip or double up. The diagram uses US times;
+      in Europe, for example, the clocks change an hour later, so it's 2 a.m. that repeats.</p>
       ${svg(680, 210, 'Spring forward skips an hour; fall back repeats one', `
         <text class="hd" x="20" y="20">Spring forward</text>
         <g transform="translate(20 30)">${block(0, '1:00–2:00', 'hour')}${block(160, '2:00–3:00 never happens', 'hour skipped')}${block(320, '3:00–4:00', 'hour')}</g>

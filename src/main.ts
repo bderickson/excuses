@@ -1,14 +1,13 @@
 import './style.css';
 import { excusesFor, stormExcuse, type Excuse } from './excuses';
-import { maxKpLast24h } from './spaceWeather';
+import { maxKpLast24h, timeoutSignal } from './spaceWeather';
 import { explainersFor, openExplainer, renderExplainers } from './explainers';
+import { parseDateParam } from './dateParam';
 
-/** `?date=YYYY-MM-DD` lets you consult the stars for another day. */
+/** `?date=YYYY-MM-DD` lets you consult the stars for another day. Invalid dates fall back to today. */
 function pickDay(): { day: Date; isToday: boolean } {
-  const param = new URLSearchParams(location.search).get('date');
-  const m = param?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) return { day: new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12), isToday: false };
-  return { day: new Date(), isToday: true };
+  const day = parseDateParam(new URLSearchParams(location.search).get('date'));
+  return day ? { day, isToday: false } : { day: new Date(), isToday: true };
 }
 
 const fmtLong = new Intl.DateTimeFormat(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -58,7 +57,7 @@ renderExplainers(document.getElementById('explainers')!, day, todays.map((e) => 
 // Space weather is live data, so it only applies to today. Quietly skipped if NOAA is unreachable.
 if (isToday) {
   const kpParam = new URLSearchParams(location.search).get('kp'); // ?kp=7 to preview a storm
-  const kpPromise = kpParam ? Promise.resolve(Number(kpParam)) : maxKpLast24h(AbortSignal.timeout(5000));
+  const kpPromise = kpParam ? Promise.resolve(Number(kpParam)) : maxKpLast24h(timeoutSignal(5000));
   kpPromise.then((kp) => {
     const storm = kp === null ? null : stormExcuse(kp);
     if (storm) list.prepend(card(storm));
