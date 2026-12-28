@@ -9,33 +9,33 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://excuses.derickson.me/" />
     <meta property="og:title" content="Something broke? Today's cosmic excuses" />
-    <meta property="og:description" content="Mercury retrograde, the moon, Friday the 13th, Y2038: every astrological and tech-folklore excuse active today, computed in your browser." />
+    <meta property="og:description" content="Mercury retrograde, a full moon, Friday the 13th: the unusual things going on today that you could blame, and what they actually mean." />
     <meta property="og:image" content="https://excuses.derickson.me/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Something broke? The cosmos has some explanations." />
+    <meta property="og:image:alt" content="Something broke? Here's what you could blame today." />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☿</text></svg>" />
   </head>
   <body>
-    <div class="stars" aria-hidden="true"></div>
+    <header>
+      <h1>Something broke?</h1>
+      <p id="date"></p>
+    </header>
     <main>
-      <header>
-        <p class="date" id="date"></p>
-        <h1>Something broke?</h1>
-        <p class="tagline">The cosmos has some explanations. Take your pick.</p>
-      </header>
+      <p class="count" id="count"></p>
       <ul class="excuses" id="excuses"></ul>
-      <section class="explainers-section" aria-labelledby="explainers-h">
-        <h2 id="explainers-h">Wait, what does any of this mean?</h2>
-        <p class="tagline">The real astronomy (and computing) behind each excuse.</p>
+      <section class="next" aria-labelledby="next-h">
+        <h2 id="next-h">Next stops</h2>
+        <ol class="stops" id="stops"></ol>
+      </section>
+      <section class="others" aria-labelledby="others-h">
+        <h2 id="others-h">Not running today</h2>
+        <p>Other things people blame, and what they actually mean.</p>
         <div id="explainers"></div>
       </section>
-      <footer>
-        For entertainment only. Tropical zodiac, geocentric, computed in your browser.
-        <br />If none of these fit, it's probably the Wi-Fi. (Engineers: it's DNS.)
-      </footer>
     </main>
+    <footer>For entertainment only. Everything is worked out in your browser.</footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

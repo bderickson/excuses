@@ -1,7 +1,10 @@
+import '@fontsource-variable/hanken-grotesk';
 import './style.css';
-import { excusesFor, stormExcuse, type Excuse } from './excuses';
+import { sameLocalDay, addDays, noonOf } from './astro';
+import { bulletElement } from './bullets';
+import { comingUp, excusesFor, lastDayOf, stormExcuse, type Excuse } from './excuses';
 import { maxKpLast24h, timeoutSignal } from './spaceWeather';
-import { explainersFor, openExplainer, renderExplainers } from './explainers';
+import { explainerElement, explainerFor, renderOtherExplainers } from './explainers';
 import { parseDateParam } from './dateParam';
 
 /** `?date=YYYY-MM-DD` lets you consult the stars for another day. Invalid dates fall back to today. */
@@ -10,35 +13,41 @@ function pickDay(): { day: Date; isToday: boolean } {
   return day ? { day, isToday: false } : { day: new Date(), isToday: true };
 }
 
-const fmtLong = new Intl.DateTimeFormat(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+const { day, isToday } = pickDay();
+const fmtWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
+const fmtDay = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 const fmtShort = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const $ = (id: string) => document.getElementById(id)!;
 
-function card(e: Excuse): HTMLLIElement {
+/** "Today only", "Until tomorrow", "Until Jan 2". */
+function howLong(e: Excuse): string {
+  if (e.id === 'geomagnetic-storm') return 'In the last 24 hours';
+  const last = lastDayOf(e, day);
+  if (!last) return '';
+  if (sameLocalDay(last, day)) return isToday ? 'Today only' : 'This day only';
+  if (isToday && sameLocalDay(last, addDays(noonOf(day), 1))) return 'Until tomorrow';
+  return `Until ${fmtShort.format(last)}`;
+}
+
+function row(e: Excuse): HTMLLIElement {
   const li = document.createElement('li');
-  li.className = 'excuse';
   li.innerHTML = `
-    <div class="symbol" aria-hidden="true"></div>
-    <div class="body">
-      <div class="head"><h2></h2><span class="until"></span></div>
-      <p class="blurb"></p>
-      <button class="whats-this" type="button">What's this?</button>
-    </div>
-    <button class="copy" type="button" aria-label="Copy this excuse">Copy</button>`;
-  li.querySelector('.symbol')!.textContent = e.symbol;
+    <div class="name"><h2></h2><span></span></div>
+    <p class="blurb"></p>
+    <button class="copy" type="button">Copy</button>`;
+  li.prepend(bulletElement(e.id));
   li.querySelector('h2')!.textContent = e.title;
-  li.querySelector('.until')!.textContent = e.until ? `until ${fmtShort.format(e.until)}` : '';
+  li.querySelector('.name span')!.textContent = howLong(e);
   li.querySelector('.blurb')!.textContent = e.blurb;
-
-  const why = li.querySelector<HTMLButtonElement>('.whats-this')!;
-  const targets = explainersFor(e.id);
-  if (targets.length) why.addEventListener('click', () => openExplainer(targets[0].id));
-  else why.remove();
+  const x = explainerFor(e.id);
+  if (x) li.append(explainerElement(x, day, ['What does this mean?']));
 
   const btn = li.querySelector<HTMLButtonElement>('.copy')!;
+  btn.setAttribute('aria-label', `Copy: ${e.title}`);
   btn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(`${e.symbol} ${e.title}. ${e.blurb}`);
-      btn.textContent = 'Copied ✓';
+      btn.textContent = 'Copied';
     } catch {
       btn.textContent = 'Copy failed';
     }
@@ -47,12 +56,27 @@ function card(e: Excuse): HTMLLIElement {
   return li;
 }
 
-const { day, isToday } = pickDay();
-const list = document.getElementById('excuses')!;
-document.getElementById('date')!.textContent = `✦ ${fmtLong.format(day)} ✦`;
+function stop(when: string, what: string): HTMLLIElement {
+  const li = document.createElement('li');
+  const b = document.createElement('strong');
+  b.textContent = when;
+  li.append(b, what);
+  return li;
+}
+
 const todays = excusesFor(day);
-list.replaceChildren(...todays.map(card));
-renderExplainers(document.getElementById('explainers')!, day, todays.map((e) => e.id));
+const list = $('excuses');
+const setCount = (n: number) =>
+  ($('count').textContent = `${n} ${n === 1 ? 'thing' : 'things'} you could blame ${isToday ? 'today' : 'on this day'}`);
+
+$('date').append(fmtWeekday.format(day), document.createElement('br'), fmtDay.format(day));
+setCount(todays.length);
+list.replaceChildren(...todays.map(row));
+$('stops').replaceChildren(
+  stop(isToday ? 'Today' : fmtShort.format(day), todays[0].title),
+  ...comingUp(day).map(({ date, excuse }) => stop(fmtShort.format(date), excuse.title.replace('is in retrograde', 'goes retrograde'))),
+);
+renderOtherExplainers($('explainers'), day, todays.map((e) => e.id));
 
 // Space weather is live data, so it only applies to today. Quietly skipped if NOAA is unreachable.
 if (isToday) {
@@ -60,6 +84,8 @@ if (isToday) {
   const kpPromise = kpParam ? Promise.resolve(Number(kpParam)) : maxKpLast24h(timeoutSignal(5000));
   kpPromise.then((kp) => {
     const storm = kp === null ? null : stormExcuse(kp);
-    if (storm) list.prepend(card(storm));
+    if (!storm) return;
+    list.prepend(row(storm));
+    setCount(todays.length + 1);
   });
 }
