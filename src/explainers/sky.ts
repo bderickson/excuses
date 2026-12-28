@@ -1,7 +1,7 @@
 import { SearchMoonPhase } from 'astronomy-engine';
 import {
-  SIGNS, SIGN_SYMBOLS, addDays, isBlueMoon, mercuryCycle, moonDistanceKm, moonElongation, moonLongitude,
-  nextEclipse, noonOf, phaseIndex, signIndex, sunLongitude,
+  addDays, isBlueMoon, mercuryCycle, moonDistanceKm, moonElongation,
+  nextEclipse, noonOf, phaseIndex, sunLongitude,
 } from '../astro';
 import { withArticle } from '../excuses';
 import { type Explainer, fmtDate, polar, svg } from './types';
@@ -12,9 +12,9 @@ const PHASE_NAMES = ['New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gib
 
 const retrograde: Explainer = {
   id: 'retrograde',
-  title: 'Retrograde (and its "shadow")',
+  title: 'Planets in retrograde',
   teaser: 'Planets never actually go backwards. Earth is just passing them.',
-  covers: (id) => id.endsWith('-retrograde') || id.endsWith('-shadow') || id === 'retrograde-pileup',
+  covers: (id) => id.endsWith('-retrograde') || id === 'retrograde-pileup',
   render(el, day, isOpen) {
     el.innerHTML = `
       <p>Every planet orbits the Sun in the same direction, all the time. But we watch them from a moving
@@ -42,7 +42,18 @@ const retrograde: Explainer = {
       <div class="controls"><button class="r-play" type="button">Pause</button>
         <input class="r-t" type="range" min="0" max="400" value="0" aria-label="Time"><span class="r-lab"></span></div>
       <p>Mercury and Venus orbit <em>inside</em> Earth, so for them it's the reverse: they go retrograde when
-      they lap us on the inside. Mercury does it about three times a year, which is why it gets blamed for everything.</p>
+      they lap us on the inside. Mercury does it about three times a year, which is why you hear about it the most.</p>
+      <h4>Why it gets blamed</h4>
+      <p>Astrology gives each planet a part of life to look after, and says that part goes wrong when the planet
+      appears to back up. <strong>Mercury</strong> gets communication, travel, and technology. <strong>Venus</strong>
+      gets love, beauty, and money. <strong>Mars</strong> gets energy and conflict.
+      <strong>Jupiter</strong> gets luck and growth, and <strong>Saturn</strong> gets rules and responsibility. Uranus,
+      Neptune, and Pluto were discovered long after astrology began, so theirs were added later:
+      <strong>Uranus</strong> got technology and surprises, <strong>Neptune</strong> got dreams and illusions, and
+      <strong>Pluto</strong> got endings and buried things. There's no evidence that any of it works.</p>
+      <p>The farther out a planet is, the longer it spends in retrograde. Mars does it for about ten weeks every two
+      years. Jupiter through Pluto do it for four or five months every year, because Earth passes each of them once a
+      year.</p>
       <h4>The "shadow"</h4>
       <p>Before going retrograde, a planet first passes the spot where it will later turn around (the
       <em>pre-shadow</em>). After the retrograde, it has to re-cover the ground it lost (the <em>post-shadow</em>).
@@ -142,53 +153,6 @@ const retrograde: Explainer = {
   },
 };
 
-// ================================================================ signs
-
-const signs: Explainer = {
-  id: 'signs',
-  title: 'What "Moon in Aquarius" means',
-  teaser: 'The zodiac is a 12-slice pie around the sky. "In Aquarius" is just a direction.',
-  covers: (id) => id === 'moon' || id === 'zodiac-season',
-  render(el, day) {
-    const sun = sunLongitude(day), moon = moonLongitude(day);
-    const sunSign = signIndex(sun), moonSign = signIndex(moon);
-    const CX = 180, CY = 175, R1 = 92, R2 = 140; // drawn in a 360-wide viewBox
-    const wedge = (i: number) => {
-      const [ax, ay] = polar(CX, CY, R1, i * 30), [bx, by] = polar(CX, CY, R2, i * 30);
-      const [cx2, cy2] = polar(CX, CY, R2, i * 30 + 30), [dx, dy] = polar(CX, CY, R1, i * 30 + 30);
-      const cls = i === sunSign && i === moonSign ? 'wedge both' : i === sunSign ? 'wedge sun-w' : i === moonSign ? 'wedge moon-w' : 'wedge';
-      const [tx, ty] = polar(CX, CY, (R1 + R2) / 2, i * 30 + 15);
-      return `<path class="${cls}" d="M${ax},${ay} L${bx},${by} A${R2},${R2} 0 0 0 ${cx2},${cy2} L${dx},${dy} A${R1},${R1} 0 0 1 ${ax},${ay}Z"/>
-        <text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" class="sym">${SIGN_SYMBOLS[i]}\uFE0E</text>`;
-    };
-    const [sx, sy] = polar(CX, CY, R2 + 18, sun), [sx0, sy0] = polar(CX, CY, R2, sun);
-    const [mx, my] = polar(CX, CY, 52, moon), [mx0, my0] = polar(CX, CY, R2, moon);
-    const [ex, ey] = polar(CX, CY, R2 + 10, 0);
-    el.innerHTML = `
-      <p>The Sun, Moon, and planets all travel along the same narrow track around the sky (astronomers call
-      it the <em>ecliptic</em>). Astrology slices that track into 12 equal 30° slices, like a pizza, starting
-      where the Sun sits at the March equinox.</p>
-      <div class="legend">
-        <span><i class="dot sun"></i>Sun at ${Math.round(sun)}° → <strong>${SIGNS[sunSign]} season</strong></span>
-        <span><i class="dot moon"></i>Moon at ${Math.round(moon)}° → <strong>Moon in ${SIGNS[moonSign]}</strong></span>
-      </div>
-      ${svg(360, 350, 'Zodiac wheel with Earth at the center and the directions to the Sun and Moon', `
-        ${Array.from({ length: 12 }, (_, i) => wedge(i)).join('')}
-        <line x1="${CX}" y1="${CY}" x2="${sx0}" y2="${sy0}" class="ray sun-ray"/>
-        <line x1="${CX}" y1="${CY}" x2="${mx0}" y2="${my0}" class="ray moon-ray"/>
-        <circle cx="${sx}" cy="${sy}" r="9" class="sun"/>
-        <circle cx="${mx}" cy="${my}" r="6" class="moon"/>
-        <circle cx="${CX}" cy="${CY}" r="9" class="earth"/>
-        <text x="${ex}" y="${ey - 8}">0°</text>`).replace('class="viz"', 'class="viz narrow"')}
-      <p>Earth sits in the middle. Draw a line from Earth through the Moon: whichever slice it points into is the
-      Moon's "sign." The Moon laps the wheel every 27.3 days, so it changes sign every 2–3 days. The Sun takes a year,
-      so each sign gets about a month as its "season."</p>
-      <p class="aside">Astronomer's footnote: the slices were lined up with the actual star constellations about 2,000 years
-      ago. Earth's axis slowly wobbles (<em>precession</em>), so they've drifted by about 24° since. Today the
-      "Aries" slice mostly points at the constellation Pisces. Astrology kept the slices; the stars moved on.</p>`;
-  },
-};
-
 // ================================================================ moon phases
 
 function phaseDisc(cx: number, cy: number, r: number, e: number): string {
@@ -203,19 +167,28 @@ function phaseDisc(cx: number, cy: number, r: number, e: number): string {
 
 const moonPhases: Explainer = {
   id: 'moon-phases',
-  title: 'Moon phases',
-  teaser: "The Moon is always half lit. The phase is just how much of that half we can see.",
-  covers: (id) => id === 'moon' || id === 'supermoon' || id === 'blue-moon',
+  title: 'Full moons and new moons',
+  teaser: 'Why the Moon changes shape, and why people blame it for strange behavior.',
+  covers: (id) => id === 'full-moon' || id === 'new-moon',
   render(el, day) {
     const today = moonElongation(day);
     el.innerHTML = `
       <p>The Sun always lights half of the Moon. As the Moon circles Earth (once every 29.5 days, measured
       phase to phase), we see different amounts of that lit half. New moon: the lit side faces away from us.
       Full moon: it faces us. Nothing about the Moon itself changes, just the viewing angle.</p>
+      <p>This page counts each one for roughly a day on either side, when the Moon still looks full or is still too
+      thin to notice.</p>
       <div class="m-viz"></div>
       <div class="controls"><span>Moon's angle from the Sun</span>
         <input class="m-e" type="range" min="0" max="359" step="1" value="${Math.round(today)}" aria-label="Moon angle">
-        <button class="m-today" type="button">This date</button></div>`;
+        <button class="m-today" type="button">This date</button></div>
+      <h4>Why it gets blamed</h4>
+      <p>The idea that a full moon makes people act strangely is ancient. "Lunatic" comes from <em>luna</em>, Latin for
+      moon. Many people who work in hospitals, schools, and policing still swear by it. Studies of emergency room
+      visits and crime mostly haven't found a consistent effect. One likely reason it survives is that a wild night
+      under a full moon is easier to remember than a quiet one.</p>
+      <p>The new moon has a quieter reputation. Many calendars start their months with it, so it's associated with
+      beginnings and clean slates. It also means the darkest nights, which people have always been a little wary of.</p>`;
     const viz = el.querySelector<HTMLElement>('.m-viz')!;
     const draw = (e: number) => {
       const EX = 230, EY = 150, R = 95;
@@ -248,7 +221,7 @@ const moonPhases: Explainer = {
 
 const eclipses: Explainer = {
   id: 'eclipses',
-  title: 'Eclipses and "eclipse season"',
+  title: 'Eclipses and eclipse season',
   teaser: "Why we don't get an eclipse every month, and why they come in pairs.",
   covers: (id) => id.includes('eclipse'),
   render(el, day) {
@@ -276,8 +249,14 @@ const eclipses: Explainer = {
       <p>The two orbits cross at two points (the <em>nodes</em>). About every six months, the Sun lines up with those
       crossing points. For roughly five weeks, any new or full moon is close enough to the line to cause an eclipse,
       which is why eclipses tend to come in pairs two weeks apart. Those windows are what astrologers call
-      <em>eclipse season</em>.</p>
-      <p><strong>Next eclipse after ${fmtDate(day)}:</strong> ${withArticle(next.kind)} ${next.type} eclipse on ${fmtDate(next.peak)}.</p>`;
+      <em>eclipse season</em>. This page counts the 17 days before and after each eclipse.</p>
+      <p><strong>Next eclipse, from ${fmtDate(day)}:</strong> ${withArticle(next.kind)} ${next.type} eclipse on ${fmtDate(next.peak)}.
+      This page counts an eclipse anywhere on Earth, so you may not be able to see it from where you are.</p>
+      <h4>Why they get blamed</h4>
+      <p>Before people could predict eclipses, the Sun or Moon going dark without warning was terrifying. Norse stories
+      had wolves chasing them. In ancient Mesopotamia, an eclipse could be read as a threat to the king, so a stand-in
+      was sometimes put on the throne until the danger passed. Modern astrology still treats eclipses as times of
+      sudden change and revealed secrets.</p>`;
   },
 };
 
@@ -312,8 +291,9 @@ const supermoon: Explainer = {
     el.innerHTML = `
       <p>The Moon's orbit is an oval, not a circle. Its distance swings between about 357,000 km (<em>perigee</em>)
       and 406,000 km (<em>apogee</em>) every month. A <strong>supermoon</strong> is a full moon that happens near
-      the close end: about 14% wider and 30% brighter than one at the far end. Nice, but you'd struggle to tell
-      without a side-by-side.</p>
+      the close end: about 14% wider and 30% brighter than one at the far end. You'd struggle to tell
+      without a side-by-side. The word was coined by an astrologer in 1979, who tied it to storms and earthquakes.
+      Tides do get slightly higher.</p>
       ${svg(680, 305, "The Moon's oval orbit with Earth off-center, and a size comparison of near and far full moons", `
         <ellipse cx="${60 + A}" cy="${FY}" rx="${A}" ry="${Math.sqrt(A * A - C * C)}" class="orbit"/>
         <circle cx="${FX}" cy="${FY}" r="10" class="earth"/>
@@ -335,9 +315,9 @@ const supermoon: Explainer = {
 
 const seasons: Explainer = {
   id: 'seasons',
-  title: 'Equinoxes, solstices, and zodiac "seasons"',
-  teaser: "Earth's tilt makes the seasons. The zodiac calendar is pinned to it.",
-  covers: (id) => /equinox|solstice/.test(id) || id === 'zodiac-season',
+  title: 'Equinoxes and solstices',
+  teaser: "Earth's tilt makes the seasons, and these are its four turning points.",
+  covers: (id) => /equinox|solstice/.test(id),
   render(el, day) {
     const SX = 340, SY = 138, RX = 230, RY = 88;
     const pt = (a: number): [number, number] => [SX + RX * Math.cos((a * Math.PI) / 180), SY - RY * Math.sin((a * Math.PI) / 180)];
@@ -355,17 +335,21 @@ const seasons: Explainer = {
         <ellipse cx="${SX}" cy="${SY}" rx="${RX}" ry="${RY}" class="orbit"/>
         <circle cx="${SX}" cy="${SY}" r="20" class="sun"/>
         ${earth(top)}${earth(left)}${earth(bot)}${earth(right)}
-        <text x="${top[0]}" y="${top[1] - 24}" text-anchor="middle">March equinox · Sun enters ♈\uFE0E Aries</text>
-        <text x="${left[0]}" y="${left[1] + 36}" text-anchor="middle">June solstice · ♋\uFE0E Cancer</text>
-        <text x="${bot[0]}" y="${bot[1] + 34}" text-anchor="middle">September equinox · Sun enters ♎\uFE0E Libra</text>
-        <text x="${right[0]}" y="${right[1] + 36}" text-anchor="middle">December solstice · ♑\uFE0E Capricorn</text>
+        <text x="${top[0]}" y="${top[1] - 24}" text-anchor="middle">March equinox</text>
+        <text x="${left[0]}" y="${left[1] + 36}" text-anchor="middle">June solstice</text>
+        <text x="${bot[0]}" y="${bot[1] + 34}" text-anchor="middle">September equinox</text>
+        <text x="${right[0]}" y="${right[1] + 36}" text-anchor="middle">December solstice</text>
         <circle cx="${tx}" cy="${ty}" r="5" class="today-dot"/>
         <circle cx="26" cy="20" r="5" class="today-dot"/><text x="38" y="24">Earth on ${fmtDate(day).replace(/, \d{4}$/, '')}</text>`)}
       <p>The <strong>equinoxes</strong> are the two moments when neither hemisphere leans toward the Sun, so day and night
       are roughly equal everywhere. The <strong>solstices</strong> are the moments of maximum lean: the longest and
-      shortest days. The zodiac starts its count at the March equinox, which is why each "season" (Aries, Taurus, …)
-      begins around the 20th of the month, every year.</p>`;
+      shortest days. This page uses the Northern Hemisphere's names for them; south of the equator, they're reversed.</p>
+      <h4>Why they get blamed</h4>
+      <p>Turning points attract stories. Midsummer was a night for fairies and spirits, which is where
+      <em>A Midsummer Night's Dream</em> gets its plot. Around midwinter, northern Europe told of the Wild Hunt, a ghostly
+      party riding across the sky. The equinoxes are tied to balance, including the claim that you can only stand an egg on
+      its end that day. You can do it on any day, with patience.</p>`;
   },
 };
 
-export const skyExplainers = [retrograde, signs, moonPhases, eclipses, supermoon, seasons];
+export const skyExplainers = [retrograde, moonPhases, supermoon, eclipses, seasons];
